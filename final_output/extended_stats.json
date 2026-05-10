@@ -1,0 +1,188 @@
+{
+    "Fatigue": {
+        "prevalence": 0.1874469816684723,
+        "brier_score": 0.14142802686111505,
+        "positive_cases": 221,
+        "total_cases": 1179
+    },
+    "Headache": {
+        "prevalence": 0.13910093903541565,
+        "brier_score": 0.12383090521415323,
+        "positive_cases": 164,
+        "total_cases": 1179
+    },
+    "Nausea": {
+        "prevalence": 0.18575063347816467,
+        "brier_score": 0.147183980851245,
+        "positive_cases": 219,
+        "total_cases": 1179
+    },
+    "Vomiting": {
+        "prevalence": 0.12807464599609375,
+        "brier_score": 0.11376011031193084,
+        "positive_cases": 151,
+        "total_cases": 1179
+    },
+    "Diarrhoea": {
+        "prevalence": 0.1433418095111847,
+        "brier_score": 0.13770261086429608,
+        "positive_cases": 169,
+        "total_cases": 1179
+    },
+    "Dyspnoea": {
+        "prevalence": 0.09669211506843567,
+        "brier_score": 0.11192465572497533,
+        "positive_cases": 114,
+        "total_cases": 1179
+    },
+    "Rash": {
+        "prevalence": 0.0890585258603096,
+        "brier_score": 0.09319063594658214,
+        "positive_cases": 105,
+        "total_cases": 1179
+    },
+    "Hypertension": {
+        "prevalence": 0.05004240944981575,
+        "brier_score": 0.07646085846833464,
+        "positive_cases": 59,
+        "total_cases": 1179
+    },
+    "Arthralgia": {
+        "prevalence": 0.10602205246686935,
+        "brier_score": 0.11803864479649077,
+        "positive_cases": 125,
+        "total_cases": 1179
+    },
+    "Systemic_lupus_erythematosus": {
+        "prevalence": 0.04240882024168968,
+        "brier_score": 0.04170001867720156,
+        "positive_cases": 50,
+        "total_cases": 1179
+    },
+    "Abdominal_discomfort": {
+        "prevalence": 0.06022052466869354,
+        "brier_score": 0.07194913304233157,
+        "positive_cases": 71,
+        "total_cases": 1179
+    },
+    "Pneumonia": {
+        "prevalence": 0.07633587718009949,
+        "brier_score": 0.08333196940900905,
+        "positive_cases": 90,
+        "total_cases": 1179
+    },
+    "Weight_increased": {
+        "prevalence": 0.09245122969150543,
+        "brier_score": 0.09468511913787794,
+        "positive_cases": 109,
+        "total_cases": 1179
+    },
+    "Alopecia": {
+        "prevalence": 0.05767599493265152,
+        "brier_score": 0.06281423203494092,
+        "positive_cases": 68,
+        "total_cases": 1179
+    },
+    "Hypersensitivity": {
+        "prevalence": 0.05004240944981575,
+        "brier_score": 0.06541313849679177,
+        "positive_cases": 59,
+        "total_cases": 1179
+    },
+    "Swelling": {
+        "prevalence": 0.03986429050564766,
+        "brier_score": 0.045690615944333476,
+        "positive_cases": 47,
+        "total_cases": 1179
+    },
+    "Wheezing": {
+        "prevalence": 0.04240882024168968,
+        "brier_score": 0.05734938469743524,
+        "positive_cases": 50,
+        "total_cases": 1179
+    },
+    "Rheumatoid_arthritis": {
+        "prevalence": 0.05089058354496956,
+        "brier_score": 0.05272440004214998,
+        "positive_cases": 60,
+        "total_cases": 1179
+    },
+    "Pericarditis": {
+        "prevalence": 0.030534351244568825,
+        "brier_score": 0.032369189290479126,
+        "positive_cases": 36,
+        "total_cases": 1179
+    },
+    "Glossodynia": {
+        "prevalence": 0.03223070502281189,
+        "brier_score": 0.02776452147373651,
+        "positive_cases": 38,
+        "total_cases": 1179
+    },
+    "Hypoaesthesia": {
+        "prevalence": 0.03138252720236778,
+        "brier_score": 0.053714642280726595,
+        "positive_cases": 37,
+        "total_cases": 1179
+    },
+    "Pyrexia": {
+        "prevalence": 0.08142493665218353,
+        "brier_score": 0.09257498754613115,
+        "positive_cases": 96,
+        "total_cases": 1179
+    },
+    "Type_2_diabetes_mellitus": {
+        "prevalence": 0.026293469592928886,
+        "brier_score": 0.031236299521815863,
+        "positive_cases": 31,
+        "total_cases": 1179
+    },
+    "Pemphigus": {
+        "prevalence": 0.030534351244568825,
+        "brier_score": 0.029400255753824173,
+        "positive_cases": 36,
+        "total_cases": 1179
+    },
+    "Synovitis": {
+        "prevalence": 0.029686175286769867,
+        "brier_score": 0.027533859302085895,
+        "positive_cases": 35,
+        "total_cases": 1179
+    },
+    "Lower_respiratory_tract_infection": {
+        "prevalence": 0.03901611641049385,
+        "brier_score": 0.04832447066282488,
+        "positive_cases": 46,
+        "total_cases": 1179
+    },
+    "Hand_deformity": {
+        "prevalence": 0.03477523475885391,
+        "brier_score": 0.029145687819183006,
+        "positive_cases": 41,
+        "total_cases": 1179
+    },
+    "Injury": {
+        "prevalence": 0.027989821508526802,
+        "brier_score": 0.03663306629263034,
+        "positive_cases": 33,
+        "total_cases": 1179
+    },
+    "Joint_swelling": {
+        "prevalence": 0.044953349977731705,
+        "brier_score": 0.06031011851863035,
+        "positive_cases": 53,
+        "total_cases": 1179
+    },
+    "Helicobacter_infection": {
+        "prevalence": 0.027141645550727844,
+        "brier_score": 0.026210002424027087,
+        "positive_cases": 32,
+        "total_cases": 1179
+    },
+    "is_serious": {
+        "prevalence": 0.3681085705757141,
+        "brier_score": 0.2441248954746524,
+        "positive_cases": 434,
+        "total_cases": 1179
+    }
+}

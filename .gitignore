@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Next.js / Node
+node_modules/
+.next/
+out/
+build/
+.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Project Specific
+drug_dataset.zip
+outputs/
+final_output/dataset_builder.pkl
+adr_output/
+.gemini/
+.antigravity/
+
+# OS
+.DS_Store
+Thumbs.db
