@@ -12,6 +12,12 @@ from adr_networks import MultiModalLateFusionNet, DEVICE
 from adr_datasets import smiles_to_pyg_graph, stub_pyg_graph, smiles_to_descriptor_vector, PATIENT_FEATURE_COLS, PGX_FEATURE_COLS
 from adr_engine import generate_clinical_report
 
+# RDKit for SVG rendering
+from rdkit import Chem
+from rdkit.Chem import Draw
+from rdkit.Chem.Draw import rdMolDraw2D
+import base64
+
 app = FastAPI(title="Precision Pharmacovigilance API")
 
 # Enable CORS for frontend
@@ -94,6 +100,23 @@ def get_metadata():
         "patient_features": PATIENT_FEATURE_COLS,
         "pgx_features": PGX_FEATURE_COLS
     }
+
+@app.get("/molecule")
+def get_molecule(smiles: str):
+    mol = Chem.MolFromSmiles(smiles)
+    if not mol:
+        raise HTTPException(status_code=400, detail="Invalid SMILES")
+    
+    drawer = rdMolDraw2D.MolDraw2DSVG(400, 400)
+    # Customize for the new "Light/Glass" UI
+    options = drawer.drawOptions()
+    options.clearBackground = False # Transparent
+    options.addStereoAnnotation = True
+    
+    drawer.DrawMolecule(mol)
+    drawer.FinishDrawing()
+    svg = drawer.GetDrawingText()
+    return {"svg": svg}
 
 @app.post("/predict")
 def predict(req: PredictRequest):
