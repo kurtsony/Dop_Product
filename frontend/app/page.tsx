@@ -65,11 +65,21 @@ export default function Dashboard() {
   const [drugName, setDrugName] = useState("Aspirin");
   const [historyTerms, setHistoryTerms] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // Calendar State
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [isScheduling, setIsScheduling] = useState(false);
+  const [newAppt, setNewAppt] = useState({ patient: "", time: "09:00", type: "Consultation" });
 
-  // Load history from localStorage
+  // Load data from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem("adr_history");
-    if (saved) setHistory(JSON.parse(saved));
+    const savedHistory = localStorage.getItem("adr_history");
+    if (savedHistory) setHistory(JSON.parse(savedHistory));
+    
+    const savedAppts = localStorage.getItem("clinical_appointments");
+    if (savedAppts) setAppointments(JSON.parse(savedAppts));
   }, []);
 
   // Fetch molecule SVG
@@ -208,6 +218,37 @@ export default function Dashboard() {
     localStorage.setItem("adr_history", JSON.stringify(updated));
   };
 
+  // Calendar Helpers
+  const daysInMonth = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    return new Date(year, month + 1, 0).getDate();
+  };
+
+  const firstDayOfMonth = (date: Date) => {
+    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+  };
+
+  const handleAddAppointment = () => {
+    if (!selectedDay || !newAppt.patient) return;
+    const appt = {
+      id: Date.now(),
+      date: selectedDay.toISOString(),
+      ...newAppt
+    };
+    const updated = [...appointments, appt];
+    setAppointments(updated);
+    localStorage.setItem("clinical_appointments", JSON.stringify(updated));
+    setIsScheduling(false);
+    setNewAppt({ patient: "", time: "09:00", type: "Consultation" });
+  };
+
+  const deleteAppointment = (id: number) => {
+    const updated = appointments.filter(a => a.id !== id);
+    setAppointments(updated);
+    localStorage.setItem("clinical_appointments", JSON.stringify(updated));
+  };
+
   return (
     <div className="flex h-screen overflow-hidden p-6 gap-6">
       {/* 1. SLIM SIDEBAR */}
@@ -216,7 +257,7 @@ export default function Dashboard() {
           <Heart size={16} fill="currentColor" />
         </div>
         <NavItem icon={<LayoutDashboard size={18} />} active={activeView === "dashboard" || activeView === "analysis"} onClick={() => setActiveView("dashboard")} />
-        <NavItem icon={<CalendarIcon size={18} />} active={false} />
+        <NavItem icon={<CalendarIcon size={18} />} active={activeView === "calendar"} onClick={() => setActiveView("calendar")} />
         <NavItem icon={<MessageSquare size={18} />} active={false} />
         <NavItem icon={<HistoryIcon size={18} />} active={activeView === "history"} onClick={() => setActiveView("history")} />
         <NavItem icon={<BookOpen size={18} />} active={false} />
@@ -450,7 +491,7 @@ export default function Dashboard() {
                 </div>
               </div>
             </motion.div>
-          ) : (
+          ) : activeView === "history" ? (
             <motion.div key="history" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mind-glass p-12 min-h-[600px] flex flex-col items-center">
                <div className="w-full flex justify-between items-center mb-10">
                   <h2 className="text-xl font-black text-slate-800 uppercase tracking-widest">Clinical History</h2>
@@ -488,6 +529,148 @@ export default function Dashboard() {
                <button onClick={() => setActiveView("dashboard")} className="mt-8 text-slate-400 font-bold flex items-center gap-2 text-sm hover:text-blue-500 transition-all">
                  <ChevronRight size={18} className="rotate-180" /> Back to Workspace
                </button>
+            </motion.div>
+          ) : (
+            <motion.div key="calendar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-12 gap-8 h-full pb-10">
+               {/* Month Selector & Grid */}
+               <div className="col-span-8 flex flex-col gap-6">
+                  <div className="mind-glass p-8 flex-1">
+                     <div className="flex justify-between items-center mb-10">
+                        <div>
+                           <h2 className="text-2xl font-black text-slate-800 tracking-tight">
+                              {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                           </h2>
+                           <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-1">Clinical Scheduler</p>
+                        </div>
+                        <div className="flex gap-2">
+                           <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() - 1)))} className="w-10 h-10 mind-glass flex items-center justify-center hover:text-blue-500 transition-all">
+                              <ChevronRight size={18} className="rotate-180" />
+                           </button>
+                           <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() + 1)))} className="w-10 h-10 mind-glass flex items-center justify-center hover:text-blue-500 transition-all">
+                              <ChevronRight size={18} />
+                           </button>
+                        </div>
+                     </div>
+
+                     <div className="grid grid-cols-7 gap-4 mb-4">
+                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                           <div key={day} className="text-center text-[10px] font-black text-slate-300 uppercase tracking-widest">{day}</div>
+                        ))}
+                     </div>
+
+                     <div className="grid grid-cols-7 gap-4">
+                        {Array.from({ length: firstDayOfMonth(currentMonth) }).map((_, i) => (
+                           <div key={`empty-${i}`} className="aspect-square" />
+                        ))}
+                        {Array.from({ length: daysInMonth(currentMonth) }).map((_, i) => {
+                           const day = i + 1;
+                           const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                           const isToday = date.toDateString() === new Date().toDateString();
+                           const isSelected = selectedDay?.toDateString() === date.toDateString();
+                           const hasAppt = appointments.some(a => new Date(a.date).toDateString() === date.toDateString());
+
+                           return (
+                              <button 
+                                 key={day}
+                                 onClick={() => { setSelectedDay(date); setIsScheduling(true); }}
+                                 className={`aspect-square rounded-2xl flex flex-col items-center justify-center relative transition-all group
+                                    ${isSelected ? 'bg-blue-500 text-white shadow-lg shadow-blue-100 scale-105' : 'hover:bg-blue-50/50 text-slate-600'}
+                                    ${isToday && !isSelected ? 'border-2 border-blue-100' : ''}
+                                 `}
+                              >
+                                 <span className="text-sm font-bold">{day}</span>
+                                 {hasAppt && !isSelected && (
+                                    <div className="absolute bottom-2 w-1.5 h-1.5 bg-blue-400 rounded-full" />
+                                 )}
+                              </button>
+                           );
+                        })}
+                     </div>
+                  </div>
+               </div>
+
+               {/* Appointments for Selected Day */}
+               <div className="col-span-4 flex flex-col gap-6">
+                  {isScheduling && selectedDay ? (
+                     <div className="mind-glass p-8 space-y-6">
+                        <div className="flex justify-between items-center">
+                           <h3 className="font-bold text-slate-800 text-sm uppercase tracking-widest">Schedule Appt</h3>
+                           <button onClick={() => setIsScheduling(false)} className="text-slate-300 hover:text-slate-500"><ChevronRight size={18} className="rotate-90" /></button>
+                        </div>
+                        <div className="space-y-4">
+                           <div className="space-y-2">
+                              <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Patient Name</label>
+                              <input 
+                                 className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/10"
+                                 value={newAppt.patient}
+                                 onChange={(e) => setNewAppt({...newAppt, patient: e.target.value})}
+                                 placeholder="Search or enter name..."
+                              />
+                           </div>
+                           <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                 <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Time</label>
+                                 <input 
+                                    type="time"
+                                    className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-xs focus:outline-none"
+                                    value={newAppt.time}
+                                    onChange={(e) => setNewAppt({...newAppt, time: e.target.value})}
+                                 />
+                              </div>
+                              <div className="space-y-2">
+                                 <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Type</label>
+                                 <select 
+                                    className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-xs focus:outline-none"
+                                    value={newAppt.type}
+                                    onChange={(e) => setNewAppt({...newAppt, type: e.target.value})}
+                                 >
+                                    <option>Consultation</option>
+                                    <option>Follow-up</option>
+                                    <option>Laboratory</option>
+                                    <option>Urgent</option>
+                                 </select>
+                              </div>
+                           </div>
+                           <button onClick={handleAddAppointment} className="mind-btn-primary w-full py-4 text-xs">Confirm Appointment</button>
+                        </div>
+                     </div>
+                  ) : (
+                     <div className="mind-glass p-8 flex-1">
+                        <div className="flex justify-between items-center mb-8">
+                           <h3 className="font-bold text-slate-800 text-sm uppercase tracking-widest">
+                              {selectedDay ? selectedDay.toLocaleDateString('default', { day: 'numeric', month: 'short' }) : 'Upcoming'}
+                           </h3>
+                           <button onClick={() => { setSelectedDay(new Date()); setIsScheduling(true); }} className="w-8 h-8 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center hover:bg-blue-500 hover:text-white transition-all">
+                              <ArrowUpRight size={14} />
+                           </button>
+                        </div>
+                        
+                        <div className="space-y-4">
+                           {appointments
+                              .filter(a => selectedDay ? new Date(a.date).toDateString() === selectedDay.toDateString() : true)
+                              .sort((a, b) => a.time.localeCompare(b.time))
+                              .map(appt => (
+                                 <div key={appt.id} className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100 group">
+                                    <div className="flex justify-between items-start mb-2">
+                                       <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">{appt.time}</span>
+                                       <button onClick={() => deleteAppointment(appt.id)} className="opacity-0 group-hover:opacity-100 transition-all text-slate-200 hover:text-red-400">
+                                          <Trash2 size={12} />
+                                       </button>
+                                    </div>
+                                    <div className="font-bold text-slate-800 text-xs mb-1">{appt.patient}</div>
+                                    <div className="text-[10px] text-slate-400 font-medium">{appt.type}</div>
+                                 </div>
+                              ))}
+                           {appointments.length === 0 && (
+                              <div className="flex flex-col items-center justify-center py-20 text-slate-300">
+                                 <CalendarIcon size={32} strokeWidth={1} className="mb-4 opacity-20" />
+                                 <p className="text-[10px] font-bold uppercase tracking-widest">No Appointments</p>
+                              </div>
+                           )}
+                        </div>
+                     </div>
+                  )}
+               </div>
             </motion.div>
           )}
         </AnimatePresence>
