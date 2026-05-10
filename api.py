@@ -8,9 +8,12 @@ from fastapi.middleware.cors import CORSMiddleware
 # Add project dir to path
 sys.path.append(os.getcwd())
 
-from adr_networks import MultiModalLateFusionNet, DEVICE
-from adr_datasets import smiles_to_pyg_graph, stub_pyg_graph, smiles_to_descriptor_vector, PATIENT_FEATURE_COLS, PGX_FEATURE_COLS
-from adr_engine import generate_clinical_report
+# Imports moved inside functions to speed up initial API startup
+# from adr_networks import MultiModalLateFusionNet, DEVICE
+# from adr_datasets import smiles_to_pyg_graph, stub_pyg_graph, smiles_to_descriptor_vector, PATIENT_FEATURE_COLS, PGX_FEATURE_COLS
+# from adr_engine import generate_clinical_report
+
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # RDKit for SVG rendering
 from rdkit import Chem
@@ -60,6 +63,7 @@ class PatientInput(BaseModel):
 
 class PredictRequest(BaseModel):
     patient: PatientInput
+    patient_name: str = "Unknown Patient"
     drug_smiles: str
     drug_key: str = "Unknown Drug"
     pgx_gene_count: float = 0.0
@@ -69,6 +73,8 @@ class PredictRequest(BaseModel):
 @app.on_event("startup")
 def load_artifacts():
     global model, builder, target_names, thresholds
+    from adr_networks import MultiModalLateFusionNet
+    
     output_dir = "final_output"
     
     # Load builder
@@ -95,11 +101,21 @@ def load_artifacts():
 
 @app.get("/metadata")
 def get_metadata():
+    from adr_datasets import PATIENT_FEATURE_COLS, PGX_FEATURE_COLS
     return {
         "target_adrs": target_names[:-1], # all but is_serious
         "patient_features": PATIENT_FEATURE_COLS,
         "pgx_features": PGX_FEATURE_COLS
     }
+
+# Canonicalized lookup for robust matching
+DRUG_LOOKUP = {
+    Chem.MolToSmiles(Chem.MolFromSmiles("CC(=O)Oc1ccccc1C(=O)O")): "Aspirin",
+    Chem.MolToSmiles(Chem.MolFromSmiles("CC(=O)CC(c1ccccc1)c2c(O)c3ccccc3oc2=O")): "Warfarin",
+    Chem.MolToSmiles(Chem.MolFromSmiles("C[n+]1ccc(cc1)c2cc[n+](C)cc2")): "Paraquat",
+    Chem.MolToSmiles(Chem.MolFromSmiles("CN1C=NC2=C1C(=O)N(C(=O)N2C)C")): "Caffeine",
+    Chem.MolToSmiles(Chem.MolFromSmiles("CC(C)Cc1ccc(cc1)C(C)C(=O)O")): "Ibuprofen"
+}
 
 @app.get("/molecule")
 def get_molecule(smiles: str):
@@ -107,16 +123,36 @@ def get_molecule(smiles: str):
     if not mol:
         raise HTTPException(status_code=400, detail="Invalid SMILES")
     
+    # Standardize SMILES for lookup
+    can_smiles = Chem.MolToSmiles(mol)
+    detected_name = DRUG_LOOKUP.get(can_smiles, None)
+    
+    print(f"DEBUG: Molecule request for {smiles} -> Detected: {detected_name}")
+    
     drawer = rdMolDraw2D.MolDraw2DSVG(400, 400)
-    # Customize for the new "Light/Glass" UI
     options = drawer.drawOptions()
-    options.clearBackground = False # Transparent
-    options.addStereoAnnotation = True
+    options.clearBackground = False 
+    options.backgroundColour = (0,0,0,0)
+    options.bondLineWidth = 2
+    options.fixedFontSize = 14
+    
+    # Robustly set colors to white for dark background
+    options.useBWAtomPalette()
+    for i in range(118): # update all possible atoms
+        options.updateAtomPalette({i: (1, 1, 1)})
     
     drawer.DrawMolecule(mol)
     drawer.FinishDrawing()
     svg = drawer.GetDrawingText()
-    return {"svg": svg}
+    
+    # Handle both single and double quotes for width/height replacement
+    svg = svg.replace("width='400px'", "width='100%'").replace("height='400px'", "height='100%'")
+    svg = svg.replace('width="400px"', 'width="100%"').replace('height="400px"', 'height="100%"')
+    
+    if '<?xml' in svg:
+        svg = svg[svg.find('<svg'):]
+        
+    return {"svg": svg, "detected_name": detected_name}
 
 @app.post("/predict")
 def predict(req: PredictRequest):
@@ -171,6 +207,7 @@ def predict(req: PredictRequest):
     pgx_tensor = torch.from_numpy(builder._transform_pgx(np.array([pgx_vec]))).to(DEVICE)
 
     # 3. Prepare Drug Data
+    from adr_datasets import smiles_to_pyg_graph, stub_pyg_graph, smiles_to_descriptor_vector
     drug_graph = smiles_to_pyg_graph(req.drug_smiles) or stub_pyg_graph()
     # Batch the graph
     from torch_geometric.data import Batch as PyGBatch
@@ -211,8 +248,12 @@ def predict(req: PredictRequest):
     seriousness_prob = float(ser_mean[0])
     
     # Generate report
+    from adr_engine import generate_clinical_report
     report = generate_clinical_report(
-        patient_features={k: str(v) for k, v in mapping.items() if k in ["patient_age", "patient_weight", "bmi", "systolic_bp"]},
+        patient_features={
+            "Patient Name": req.patient_name,
+            **{k: str(v) for k, v in mapping.items() if k in ["patient_age", "patient_weight", "bmi", "systolic_bp"]}
+        },
         drug_name=req.drug_key,
         adr_probabilities=adr_probs,
         seriousness_prob=seriousness_prob,

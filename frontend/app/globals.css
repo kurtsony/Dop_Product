@@ -24,60 +24,31 @@ body {
 }
 
 @layer components {
-  /* The "Mind Bridge" Glass Style */
   .mind-glass {
-    @apply bg-white/60 backdrop-blur-2xl border border-white/80 shadow-[0_10px_30px_rgba(14,165,233,0.05)] rounded-[32px];
-  }
-
-  .mind-card {
-    @apply bg-white/80 backdrop-blur-xl border border-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] rounded-[24px] p-6 transition-all duration-300 hover:shadow-xl hover:translate-y-[-2px];
+    @apply bg-white/40 backdrop-blur-3xl border border-white/60 shadow-[0_8px_32px_rgba(14,165,233,0.03)] rounded-[32px];
   }
 
   .mind-sidebar {
-    @apply bg-white/70 backdrop-blur-3xl border border-white/50 shadow-lg rounded-[28px] w-20 flex flex-col items-center py-8 gap-4;
+    @apply bg-white/60 backdrop-blur-3xl border border-white/40 shadow-sm rounded-[32px] w-16 flex flex-col items-center py-8 gap-4;
   }
 
   .nav-item {
-    @apply w-12 h-12 flex items-center justify-center rounded-2xl transition-all duration-300;
+    @apply w-10 h-10 flex items-center justify-center rounded-2xl transition-all duration-300;
   }
 
   .nav-item-active {
-    @apply bg-[#0f172a] text-white shadow-xl shadow-slate-200 scale-105;
+    @apply bg-blue-500 text-white shadow-lg shadow-blue-100 scale-105;
   }
 
   .nav-item-inactive {
-    @apply text-slate-400 hover:bg-slate-50 hover:text-slate-600;
-  }
-
-  /* Progress Bars */
-  .mind-progress-bg {
-    @apply h-3 bg-blue-50/50 rounded-full overflow-hidden;
-  }
-
-  .mind-progress-fill {
-    @apply h-full bg-gradient-to-r from-blue-300 to-blue-500 rounded-full relative;
-  }
-
-  .mind-progress-shimmer::after {
-    @apply content-[""] absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent;
-    animation: shimmer 2s infinite;
+    @apply text-slate-300 hover:bg-blue-50 hover:text-blue-500;
   }
 
   .mind-btn-primary {
-    @apply bg-[#0f172a] hover:bg-black text-white px-8 py-4 rounded-2xl font-bold transition-all active:scale-95 shadow-lg shadow-slate-200;
+    @apply bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-4 rounded-2xl font-bold transition-all active:scale-95 shadow-lg shadow-blue-100;
   }
-}
 
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 10px;
+  .mind-btn-secondary {
+    @apply bg-white/80 hover:bg-white text-slate-600 border border-slate-100 px-8 py-4 rounded-2xl font-bold transition-all shadow-sm;
+  }
 }
