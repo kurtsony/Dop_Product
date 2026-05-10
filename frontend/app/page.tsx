@@ -25,7 +25,11 @@ import {
   Heart,
   Flag,
   Trash2,
-  FileText
+  FileText,
+  Brain,
+  Wind,
+  Zap,
+  Shield
 } from "lucide-react";
 import { 
   Radar, 
@@ -260,7 +264,7 @@ export default function Dashboard() {
         <NavItem icon={<CalendarIcon size={18} />} active={activeView === "calendar"} onClick={() => setActiveView("calendar")} />
         <NavItem icon={<MessageSquare size={18} />} active={false} />
         <NavItem icon={<HistoryIcon size={18} />} active={activeView === "history"} onClick={() => setActiveView("history")} />
-        <NavItem icon={<BookOpen size={18} />} active={false} />
+        <NavItem icon={<BookOpen size={18} />} active={activeView === "reference"} onClick={() => setActiveView("reference")} />
         
         <div className="mt-auto flex flex-col gap-4">
           <NavItem icon={<Info size={18} />} active={false} />
@@ -424,6 +428,7 @@ export default function Dashboard() {
                   {/* Visualizations Row */}
                   <div className="grid grid-cols-2 gap-6">
                     {/* Radar Chart */}
+                    {/* Radar Chart */}
                     <div className="mind-glass p-8">
                       <h3 className="text-sm font-bold text-slate-800 mb-8 uppercase tracking-widest">Risk Radar</h3>
                       <div className="h-[300px]">
@@ -488,6 +493,13 @@ export default function Dashboard() {
                         <MetricRow label="Modal Attention" value="GNN > Clinical" color="emerald" />
                      </div>
                   </div>
+
+                  <div className="mind-glass p-8 min-h-[500px] flex flex-col">
+                     <h3 className="font-bold text-slate-800 mb-8 text-xs uppercase tracking-widest">Clinical Organ Map</h3>
+                     <div className="flex-1 flex items-center justify-center p-4">
+                        <ClinicalOrganMap prediction={prediction} />
+                     </div>
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -529,6 +541,10 @@ export default function Dashboard() {
                <button onClick={() => setActiveView("dashboard")} className="mt-8 text-slate-400 font-bold flex items-center gap-2 text-sm hover:text-blue-500 transition-all">
                  <ChevronRight size={18} className="rotate-180" /> Back to Workspace
                </button>
+            </motion.div>
+          ) : activeView === "reference" ? (
+            <motion.div key="reference" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="h-full">
+               <ReferenceLibrary currentDrug={drugName} />
             </motion.div>
           ) : (
             <motion.div key="calendar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-12 gap-8 h-full pb-10">
@@ -721,6 +737,362 @@ function SessionItem({ name, date, active, onClick }: { name: string, date: stri
           <div className="text-[11px] font-bold text-slate-700">{name}</div>
           <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{date}</div>
        </div>
+    </div>
+  );
+}
+
+function ReferenceLibrary({ currentDrug }: { currentDrug: string }) {
+  const DRUG_DB = [
+    {
+      name: "Aspirin",
+      class: "NSAID / Antiplatelet",
+      moa: "Irreversible inhibition of cyclooxygenase (COX-1 and COX-2) via acetylation of a specific serine residue.",
+      indications: "Pain, Fever, Myocardial Infarction prevention, Stroke prevention.",
+      adrs: ["GI Bleed", "Tinnitus", "Reye Syndrome (pediatric)", "Nausea"],
+      contraindications: "Active peptic ulcer, Hemophilia, Children with viral infections.",
+      dosage: "81mg (Antiplatelet) to 650mg (Analgesic) q4-6h."
+    },
+    {
+      name: "Lisinopril",
+      class: "ACE Inhibitor",
+      moa: "Inhibits the Angiotensin Converting Enzyme, preventing conversion of Angiotensin I to II, leading to vasodilation.",
+      indications: "Hypertension, Heart Failure, Post-MI management.",
+      adrs: ["Dry Cough", "Hyperkalemia", "Angioedema", "Dizziness"],
+      contraindications: "History of angioedema, Pregnancy (2nd/3rd trimester), Renal artery stenosis.",
+      dosage: "10mg to 40mg once daily."
+    },
+    {
+      name: "Metformin",
+      class: "Biguanide",
+      moa: "Decreases hepatic glucose production and improves insulin sensitivity by increasing peripheral glucose uptake.",
+      indications: "Type 2 Diabetes Mellitus, PCOS (off-label).",
+      adrs: ["Lactic Acidosis (rare)", "Diarrhoea", "B12 deficiency", "Nausea"],
+      contraindications: "Severe renal impairment (eGFR < 30), Acute metabolic acidosis.",
+      dosage: "500mg to 2000mg daily in divided doses."
+    }
+  ];
+
+  const [selected, setSelected] = useState<any>(DRUG_DB.find(d => d.name.toLowerCase() === currentDrug.toLowerCase()) || DRUG_DB[0]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [globalResults, setGlobalResults] = useState<any[]>([]);
+
+  const cleanFDAText = (text: string) => {
+    if (!text) return "Information not available.";
+    
+    let cleaned = text
+      .replace(/<[^>]*>/g, '') // Remove HTML
+      .replace(/\[[^\]]*\]/g, '') // Remove bracketed references
+      .replace(/^[0-9.]+\s+[A-Z ]+(?:DESCRIPTION|INDICATIONS|CONTRAINDICATIONS|ADVERSE|DOSAGE)*/i, '') // Target specific headers
+      .replace(/\s+/g, ' ') // Normalize spaces
+      .trim();
+
+    // Ensure the first letter isn't cut off by whitespace normalization
+    if (cleaned.length > 0) {
+      cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+    }
+
+    // Break into paragraphs at natural points (sentences)
+    // Every 3 sentences, add a double newline to prevent "wall of text"
+    const sentences = cleaned.match(/[^.!?]+[.!?]+/g) || [cleaned];
+    let result = "";
+    sentences.forEach((s, i) => {
+      result += s + " ";
+      if ((i + 1) % 3 === 0) result += "\n\n";
+    });
+
+    return result.trim();
+  };
+
+  const searchFDA = async () => {
+    if (!searchTerm) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.brand_name:"${searchTerm}"+openfda.generic_name:"${searchTerm}"&limit=10`);
+      const data = await res.json();
+      if (data.results) {
+        // Deduplicate by name
+        const seen = new Set();
+        const mapped = data.results
+          .map((r: any) => ({
+            name: r.openfda.brand_name?.[0] || r.openfda.generic_name?.[0] || "Unknown Drug",
+            class: r.openfda.pharm_class_epc?.[0] || r.openfda.pharm_class_cs?.[0] || "Pharmacological Agent",
+            moa: cleanFDAText(r.description?.[0] || r.mechanism_of_action?.[0]),
+            indications: cleanFDAText(r.indications_and_usage?.[0]),
+            adrs: cleanFDAText(r.adverse_reactions?.[0]),
+            contraindications: cleanFDAText(r.contraindications?.[0]),
+            dosage: cleanFDAText(r.dosage_and_administration?.[0])
+          }))
+          .filter((drug: any) => {
+            const isDuplicate = seen.has(drug.name.toLowerCase());
+            seen.add(drug.name.toLowerCase());
+            return !isDuplicate;
+          });
+        setGlobalResults(mapped);
+        if (mapped.length > 0) setSelected(mapped[0]);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredLocal = DRUG_DB.filter(d => d.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const downloadMonograph = () => {
+    const doc = new jsPDF();
+    const blue = [59, 130, 246];
+    
+    // Header
+    doc.setFillColor(blue[0], blue[1], blue[2]);
+    doc.rect(0, 0, 210, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(24);
+    doc.setFont("helvetica", "bold");
+    doc.text(selected.name.toUpperCase(), 20, 25);
+    doc.setFontSize(10);
+    doc.text(`CLINICAL MONOGRAPH | ${selected.class.toUpperCase()}`, 20, 32);
+    
+    // Body
+    doc.setTextColor(30, 41, 59);
+    let y = 55;
+    
+    const addSection = (title: string, content: string, color: number[] = [30, 41, 59]) => {
+      // Check for page break
+      if (y > 250) {
+        doc.addPage();
+        y = 20;
+      }
+
+      doc.setFontSize(9);
+      doc.setTextColor(148, 163, 184);
+      doc.text(title.toUpperCase(), 20, y);
+      y += 6;
+      
+      doc.setTextColor(color[0], color[1], color[2]);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      
+      const lines = doc.splitTextToSize(content, 170);
+      
+      // Handle multi-page content within a section
+      lines.forEach((line: string) => {
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.text(line, 20, y);
+        y += 6;
+      });
+      
+      y += 6; // Section spacing
+    };
+
+    addSection("Clinical Overview / Mechanism of Action", selected.moa);
+    addSection("Indications & Usage", selected.indications);
+    addSection("Standard Dosage", selected.dosage);
+    addSection("Adverse Reactions", typeof selected.adrs === 'string' ? selected.adrs : selected.adrs.join(', '), [239, 68, 68]);
+    addSection("Contraindications", selected.contraindications, [100, 116, 139]);
+
+    // Footer
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text(`Generated by Precision Pharmacovigilance Platform on ${new Date().toLocaleDateString()}`, 20, 280);
+    
+    doc.save(`${selected.name}_Clinical_Monograph.pdf`);
+  };
+
+  return (
+    <div className="grid grid-cols-12 gap-8 h-full pb-10">
+      {/* Sidebar Search */}
+      <div className="col-span-3 flex flex-col gap-4">
+        <div className="mind-glass p-6 flex flex-col gap-4">
+          <div className="relative flex gap-2">
+            <input 
+              type="text"
+              placeholder="Search Global Database..."
+              className="flex-1 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && searchFDA()}
+            />
+            <button onClick={searchFDA} className="bg-blue-500 text-white p-2 rounded-xl hover:bg-blue-600 transition-all">
+               <ArrowUpRight size={14} />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2 max-h-[500px] overflow-y-auto pr-2">
+            {searchTerm && globalResults.length > 0 && (
+               <div className="mb-4">
+                 <div className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2 px-2">Global Results</div>
+                 {globalResults.map(drug => (
+                    <button 
+                      key={drug.name + Math.random()}
+                      onClick={() => setSelected(drug)}
+                      className={`w-full text-left px-4 py-3 rounded-xl transition-all mb-2 ${selected.name === drug.name ? 'bg-blue-500 text-white shadow-lg' : 'hover:bg-blue-50 text-slate-600'}`}
+                    >
+                      <div className="font-bold text-xs">{drug.name}</div>
+                      <div className={`text-[9px] uppercase tracking-widest font-bold mt-0.5 ${selected.name === drug.name ? 'text-blue-100' : 'text-slate-300'}`}>{drug.class}</div>
+                    </button>
+                 ))}
+               </div>
+            )}
+
+            <div className="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2 px-2">Featured Drugs</div>
+            {filteredLocal.map(drug => (
+              <button 
+                key={drug.name}
+                onClick={() => setSelected(drug)}
+                className={`text-left px-4 py-3 rounded-xl transition-all mb-2 ${selected.name === drug.name ? 'bg-blue-500 text-white shadow-lg' : 'hover:bg-blue-50 text-slate-600'}`}
+              >
+                <div className="font-bold text-xs">{drug.name}</div>
+                <div className={`text-[9px] uppercase tracking-widest font-bold mt-0.5 ${selected.name === drug.name ? 'text-blue-100' : 'text-slate-300'}`}>{drug.class}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Monograph Detail */}
+      <div className="col-span-9">
+        <div className="mind-glass p-12 h-full overflow-y-auto relative">
+          {loading && (
+             <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-50 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-blue-500">Querying Global FDA Database...</span>
+                </div>
+             </div>
+          )}
+          <div className="flex justify-between items-start mb-12">
+            <div>
+              <h1 className="text-4xl font-black text-slate-800 tracking-tighter mb-2">{selected.name}</h1>
+              <span className="bg-blue-50 text-blue-600 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-blue-100">{selected.class}</span>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={downloadMonograph} className="p-3 mind-glass hover:text-blue-500 transition-all"><Download size={18} /></button>
+              <button className="p-3 mind-glass hover:text-blue-500 transition-all"><CheckCircle2 size={18} /></button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-12">
+            <div className="space-y-10">
+              <section>
+                <h3 className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                   <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" /> Clinical Overview / MOA
+                </h3>
+                <div className="text-sm text-slate-600 leading-relaxed font-medium whitespace-pre-wrap max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
+                  {selected.moa}
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                   <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" /> Indications & Usage
+                </h3>
+                <div className="text-sm text-slate-600 leading-relaxed font-medium whitespace-pre-wrap max-h-[300px] overflow-y-auto pr-4 custom-scrollbar">
+                  {selected.indications}
+                </div>
+              </section>
+            </div>
+
+            <div className="space-y-10">
+              <section className="bg-red-50/30 p-8 rounded-3xl border border-red-100/50">
+                <h3 className="text-[10px] font-black text-red-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
+                   <AlertCircle size={14} /> Adverse Reactions
+                </h3>
+                <div className="text-[11px] text-slate-600 leading-relaxed max-h-[250px] overflow-y-auto pr-4 custom-scrollbar whitespace-pre-wrap">
+                   {selected.adrs}
+                </div>
+              </section>
+
+              <section className="bg-slate-50/50 p-8 rounded-3xl border border-slate-100">
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
+                   <ShieldAlert size={14} /> Contraindications
+                </h3>
+                <div className="text-[11px] text-slate-500 italic leading-relaxed font-medium max-h-[200px] overflow-y-auto pr-4 custom-scrollbar whitespace-pre-wrap">
+                  {selected.contraindications}
+                </div>
+              </section>
+
+              <section>
+                <h3 className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                   <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full" /> Dosage & Administration
+                </h3>
+                <div className="text-[11px] text-slate-600 leading-relaxed font-medium whitespace-pre-wrap max-h-[150px] overflow-y-auto pr-4 custom-scrollbar">
+                  {selected.dosage}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ClinicalOrganMap({ prediction }: { prediction: any }) {
+  // Mapping ADR targets to organ groups
+  const systems = [
+    { id: 'brain', label: 'Neurological', icon: <Brain size={24} />, targets: ["Headache", "Hypoaesthesia", "Pyrexia", "Fatigue"], y: 20 },
+    { id: 'lungs', label: 'Respiratory', icon: <Wind size={24} />, targets: ["Dyspnoea", "Wheezing", "Pneumonia", "Lower_respiratory_tract_infection"], y: 50 },
+    { id: 'heart', label: 'Cardiovascular', icon: <Activity size={24} />, targets: ["Hypertension", "Pericarditis", "Swelling"], y: 70 },
+    { id: 'stomach', label: 'Gastrointestinal', icon: <FlaskConical size={24} />, targets: ["Nausea", "Vomiting", "Diarrhoea", "Abdominal_discomfort", "Helicobacter_infection"], y: 100 },
+    { id: 'joints', label: 'Musculoskeletal', icon: <Zap size={24} />, targets: ["Arthralgia", "Rheumatoid_arthritis", "Synovitis", "Hand_deformity", "Joint_swelling"], y: 140 },
+    { id: 'skin', label: 'Dermatological', icon: <Shield size={24} />, targets: ["Rash", "Alopecia", "Pemphigus"], y: 170 }
+  ];
+
+  const getRiskData = (targets: string[]) => {
+    const maxProb = Math.max(...targets.map((t: string) => prediction.adr_probabilities[t] || 0));
+    let color = "text-blue-500";
+    let bg = "bg-blue-50";
+    let label = "Low Risk";
+    
+    if (maxProb > 0.4) {
+      color = "text-red-500";
+      bg = "bg-red-50";
+      label = "High Risk";
+    } else if (maxProb > 0.2) {
+      color = "text-amber-500";
+      bg = "bg-amber-50";
+      label = "Moderate";
+    }
+    
+    return { color, bg, label, prob: maxProb };
+  };
+
+  return (
+    <div className="w-full flex flex-col gap-4 py-4">
+      {systems.map((sys) => {
+        const risk = getRiskData(sys.targets);
+        return (
+          <div key={sys.id} className="flex items-center gap-4 group">
+            {/* Icon Circle */}
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 ${risk.bg} ${risk.color} shadow-sm group-hover:scale-110`}>
+              {sys.icon}
+            </div>
+            
+            {/* System Info */}
+            <div className="flex-1">
+              <div className="flex justify-between items-end mb-1">
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">{sys.label}</span>
+                <span className={`text-[10px] font-black uppercase tracking-widest ${risk.color}`}>{risk.label}</span>
+              </div>
+              
+              {/* Progress Bar */}
+              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <motion.div 
+                  initial={{ width: 0 }}
+                  animate={{ width: `${risk.prob * 100}%` }}
+                  transition={{ duration: 1, ease: "easeOut" }}
+                  className={`h-full ${risk.prob > 0.4 ? 'bg-red-500' : risk.prob > 0.2 ? 'bg-amber-500' : 'bg-blue-500'}`}
+                />
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

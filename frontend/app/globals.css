@@ -17,7 +17,7 @@
 
 body {
   color: #1e293b;
-  background: fixed linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+  background: fixed linear-gradient(135deg, #f3f8ff 0%, #e0edff 100%);
   min-height: 100vh;
   font-family: 'Inter', -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
