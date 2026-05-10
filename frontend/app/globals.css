@@ -2,94 +2,82 @@
 
 @theme {
   --color-primary: #3b82f6;
-  --color-secondary: #a78bfa;
-  --color-accent: #0ea5e9;
-  --color-background: #f0f9ff;
-  --radius-3xl: 2rem;
-  --radius-4xl: 3rem;
+  --color-brand-blue: #0ea5e9;
+  --color-soft-bg: #f8fafc;
+  --color-text-main: #1e293b;
+  --radius-3xl: 24px;
+  --radius-4xl: 40px;
 }
 
 :root {
   --foreground-rgb: 30, 41, 59;
-  --background-start-rgb: 240, 249, 255;
+  --background-start-rgb: 241, 247, 255;
   --background-end-rgb: 255, 255, 255;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: fixed linear-gradient(
-      135deg,
-      #f0f9ff 0%,
-      #e0f2fe 50%,
-      #fdf4ff 100%
-    );
+  color: #1e293b;
+  background: fixed linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
   min-height: 100vh;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.01em;
+  font-family: 'Inter', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 @layer components {
-  .glass-panel {
-    @apply bg-white/70 backdrop-blur-2xl border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.05)] rounded-3xl;
-  }
-  
-  .glass-card-white {
-    @apply bg-white/60 backdrop-blur-md border border-white/60 shadow-sm rounded-3xl transition-all duration-300 hover:shadow-lg hover:translate-y-[-2px];
+  /* The "Mind Bridge" Glass Style */
+  .mind-glass {
+    @apply bg-white/60 backdrop-blur-2xl border border-white/80 shadow-[0_10px_30px_rgba(14,165,233,0.05)] rounded-[32px];
   }
 
-  .glass-nav-item {
+  .mind-card {
+    @apply bg-white/80 backdrop-blur-xl border border-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] rounded-[24px] p-6 transition-all duration-300 hover:shadow-xl hover:translate-y-[-2px];
+  }
+
+  .mind-sidebar {
+    @apply bg-white/70 backdrop-blur-3xl border border-white/50 shadow-lg rounded-[28px] w-20 flex flex-col items-center py-8 gap-4;
+  }
+
+  .nav-item {
     @apply w-12 h-12 flex items-center justify-center rounded-2xl transition-all duration-300;
   }
 
-  .glass-nav-item-active {
-    @apply bg-slate-900 text-white shadow-lg;
+  .nav-item-active {
+    @apply bg-[#0f172a] text-white shadow-xl shadow-slate-200 scale-105;
   }
 
-  .glass-nav-item-inactive {
-    @apply text-slate-400 hover:bg-white/50 hover:text-slate-600;
+  .nav-item-inactive {
+    @apply text-slate-400 hover:bg-slate-50 hover:text-slate-600;
   }
 
-  .gradient-button {
-    @apply bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-black text-white px-6 py-3 rounded-2xl shadow-md transition-all active:scale-95;
+  /* Progress Bars */
+  .mind-progress-bg {
+    @apply h-3 bg-blue-50/50 rounded-full overflow-hidden;
   }
 
-  .soft-blue-gradient {
-    @apply bg-gradient-to-br from-blue-50 to-indigo-50;
+  .mind-progress-fill {
+    @apply h-full bg-gradient-to-r from-blue-300 to-blue-500 rounded-full relative;
+  }
+
+  .mind-progress-shimmer::after {
+    @apply content-[""] absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent;
+    animation: shimmer 2s infinite;
+  }
+
+  .mind-btn-primary {
+    @apply bg-[#0f172a] hover:bg-black text-white px-8 py-4 rounded-2xl font-bold transition-all active:scale-95 shadow-lg shadow-slate-200;
   }
 }
 
-/* Animations for progress bars */
 @keyframes shimmer {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
 
-.shimmer-effect {
-  position: relative;
-  overflow: hidden;
-}
-
-.shimmer-effect::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.4),
-    transparent
-  );
-  animation: shimmer 2s infinite;
-}
-
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.05);
   border-radius: 10px;
 }
