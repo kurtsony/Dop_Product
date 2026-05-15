@@ -56,6 +56,7 @@ export default function Dashboard() {
   const [activeView, setActiveView] = useState("dashboard");
   const [moleculeSvg, setMoleculeSvg] = useState<string | null>(null);
   const [history, setHistory] = useState<any[]>([]);
+  const [availableDrugs, setAvailableDrugs] = useState<string[]>([]);
   
   // Form State
   const [patientData, setPatientData] = useState({
@@ -84,6 +85,15 @@ export default function Dashboard() {
     
     const savedAppts = localStorage.getItem("clinical_appointments");
     if (savedAppts) setAppointments(JSON.parse(savedAppts));
+
+    // Fetch drug list for auto-population
+    const fetchDrugs = async () => {
+      try {
+        const res = await axios.get(`${API_BASE}/drugs`);
+        setAvailableDrugs(res.data.drugs);
+      } catch (err) { console.error("Failed to fetch drug list", err); }
+    };
+    fetchDrugs();
   }, []);
 
   // Fetch molecule SVG
@@ -337,9 +347,30 @@ export default function Dashboard() {
                         <input 
                           className="w-full bg-white/50 border border-slate-100 rounded-2xl px-5 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500/5 transition-all font-bold text-slate-800"
                           value={drugName}
-                          onChange={(e) => setDrugName(e.target.value)}
+                          onChange={async (e) => {
+                            const val = e.target.value;
+                            setDrugName(val);
+                            
+                            // Auto-populate SMILES if exact match found
+                            if (val.length > 2) {
+                              try {
+                                const res = await axios.get(`${API_BASE}/drug_lookup?name=${encodeURIComponent(val)}`);
+                                if (res.data.smiles) {
+                                  setDrugSmiles(res.data.smiles);
+                                }
+                              } catch (err) { 
+                                // Silent fail if not found or error
+                              }
+                            }
+                          }}
                           placeholder="e.g. Aspirin"
+                          list="drug-suggestions"
                         />
+                        <datalist id="drug-suggestions">
+                          {availableDrugs.slice(0, 100).map((drug) => (
+                            <option key={drug} value={drug} />
+                          ))}
+                        </datalist>
                       </div>
                       <div className="space-y-2">
                         <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest ml-1">SMILES Notation</label>
