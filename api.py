@@ -36,6 +36,8 @@ model = None
 builder = None
 target_names = []
 thresholds = None
+NAME_TO_SMILES = {}
+DRUG_LIST = []
 
 class PatientInput(BaseModel):
     age: float
@@ -72,10 +74,12 @@ class PredictRequest(BaseModel):
 
 @app.on_event("startup")
 def load_artifacts():
-    global model, builder, target_names, thresholds
+    global model, builder, target_names, thresholds, NAME_TO_SMILES, DRUG_LIST
     from adr_networks import MultiModalLateFusionNet
+    import pandas as pd
     
     output_dir = "final_output"
+    data_dir = "outputs"
     
     # Load builder
     builder_path = os.path.join(output_dir, "dataset_builder.pkl")
@@ -97,6 +101,42 @@ def load_artifacts():
     model = MultiModalLateFusionNet(**model_kwargs).to(DEVICE)
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
+    
+    # Load drug mapping for auto-population
+    drug_master_path = os.path.join(data_dir, "drug_master.csv")
+    if os.path.exists(drug_master_path):
+        try:
+            df_drugs = pd.read_csv(drug_master_path)
+            # Use final_smiles as the source of truth
+            for _, row in df_drugs.iterrows():
+                smiles = str(row.get('final_smiles', ''))
+                if not smiles or smiles == 'nan':
+                    continue
+                
+                # Map canonical name
+                name = str(row.get('drug_canonical_name', '')).strip()
+                if name:
+                    NAME_TO_SMILES[name.lower()] = smiles
+                    if name not in DRUG_LIST:
+                        DRUG_LIST.append(name)
+                
+                # Map aliases
+                aliases = str(row.get('alias_string', ''))
+                if aliases and aliases != 'nan':
+                    for alias in aliases.split('|'):
+                        alias = alias.strip()
+                        if alias:
+                            NAME_TO_SMILES[alias.lower()] = smiles
+                            if alias not in DRUG_LIST:
+                                DRUG_LIST.append(alias)
+            
+            DRUG_LIST.sort()
+            print(f"[OK] Loaded {len(DRUG_LIST)} drug names for auto-population")
+        except Exception as e:
+            print(f"[WARN] Failed to load drug_master.csv: {e}")
+    else:
+        print(f"[WARN] drug_master.csv not found at {drug_master_path}")
+
     print("[OK] Model and artifacts loaded")
 
 @app.get("/metadata")
@@ -107,6 +147,17 @@ def get_metadata():
         "patient_features": PATIENT_FEATURE_COLS,
         "pgx_features": PGX_FEATURE_COLS
     }
+
+@app.get("/drugs")
+def get_drugs():
+    return {"drugs": DRUG_LIST}
+
+@app.get("/drug_lookup")
+def drug_lookup(name: str):
+    smiles = NAME_TO_SMILES.get(name.lower())
+    if not smiles:
+        raise HTTPException(status_code=404, detail="Drug not found")
+    return {"name": name, "smiles": smiles}
 
 # Canonicalized lookup for robust matching
 DRUG_LOOKUP = {
