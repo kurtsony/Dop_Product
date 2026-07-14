@@ -1,10 +1,4 @@
 <p align="center">
-  <video src="assets/YC Demo Video.mp4" width="800" controls>
-    Your browser does not support the video tag.
-  </video>
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/Status-Active%20Development-brightgreen?style=for-the-badge" alt="Status" />
   <img src="https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge" alt="License" />
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
@@ -20,6 +14,16 @@
 <p align="center">
   <em>By <a href="#">Dop</a> — Intelligent drug safety, reimagined.</em>
 </p>
+
+---
+
+<p align="center">
+  <a href="assets/YC%20Demo%20Video.mp4">
+    <img src="https://img.shields.io/badge/▶%20Watch%20Demo-Click%20to%20Play-blue?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo" />
+  </a>
+</p>
+
+https://github.com/Oracledelphio/Precision_Pharmacovigilance_Product/raw/main/assets/YC%20Demo%20Video.mp4
 
 ---
 
