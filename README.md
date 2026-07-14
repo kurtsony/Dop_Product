@@ -17,15 +17,6 @@
 
 ---
 
-<p align="center">
-  <a href="assets/YC%20Demo%20Video.mp4">
-    <img src="https://img.shields.io/badge/▶%20Watch%20Demo-Click%20to%20Play-blue?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo" />
-  </a>
-</p>
-
-https://github.com/Oracledelphio/Precision_Pharmacovigilance_Product/raw/main/assets/YC%20Demo%20Video.mp4
-
----
 
 ## Overview
 
